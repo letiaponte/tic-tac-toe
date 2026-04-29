@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe</title>
+    <style>
+        /* ============================================
+           CSS VARIABLES FOR THEMING
+           ============================================ */
+        :root {
+            /* Light theme (default) */
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-cell: #e2e8f0;
+            --bg-cell-hover: #cbd5e0;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --border-color: #cbd5e0;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --x-color: #e53e3e;
+            --o-color: #3182ce;
+            --win-highlight: #48bb78;
+            --win-bg: #f0fff4;
+            --btn-primary-bg: #4299e1;
+            --btn-primary-hover: #3182ce;
+            --btn-secondary-bg: #718096;
+            --btn-secondary-hover: #4a5568;
+            --toggle-bg: #cbd5e0;
+            --toggle-active: #4299e1;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a202c;
+            --bg-secondary: #2d3748;
+            --bg-cell: #4a5568;
+            --bg-cell-hover: #718096;
+            --text-primary: #f7fafc;
+            --text-secondary: #e2e8f0;
+            --text-muted: #a0aec0;
+            --border-color: #4a5568;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --x-color: #fc8181;
+            --o-color: #90cdf4;
+            --win-highlight: #68d391;
+            --win-bg: #22543d;
+            --btn-primary-bg: #4299e1;
+            --btn-primary-hover: #63b3ed;
+            --btn-secondary-bg: #4a5568;
+            --btn-secondary-hover: #718096;
+            --toggle-bg: #4a5568;
+            --toggle-active: #4299e1;
+        }
+
+        /* ============================================
+           RESET & BASE STYLES
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* ============================================
+           HEADER & THEME TOGGLE
+           ============================================ */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .theme-toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: var(--toggle-bg);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            border: none;
+            outline: none;
+        }
+
+        .theme-toggle::after {
+            content: '☀️';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+            font-size: 14px;
+        }
+
+        [data-theme="dark"] .theme-toggle::after {
+            content: '🌙';
+            transform: translateX(30px);
+        }
+
+        /* ============================================
+           SETTINGS PANEL
+           ============================================ */
+        .settings-panel {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 4px 6px var(--shadow-color);
+        }
+
+        .settings-toggle {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0;
+            transition: color 0.3s ease;
+        }
+
+        .settings-toggle:hover {
+            color: var(--text-primary);
+        }
+
+        .settings-content {
+            display: none;
+            margin-top: 15px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .settings-content.open {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .setting-group {
+            margin-bottom: 15px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .setting-group input[type="text"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-cell);
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .setting-group input[type="text"]:focus {
+            outline: none;
+            border-color: var(--btn-primary-bg);
+        }
+
+        .symbol-select {
+            display: flex;
+            gap: 10px;
+        }
+
+        .symbol-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-cell);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .symbol-btn.selected {
+            border-color: var(--btn-primary-bg);
+            background: var(--btn-primary-bg);
+            color: white;
+        }
+
+        .symbol-btn:hover {
+            border-color: var(--btn-primary-bg);
+        }
+
+        /* ============================================
+           AI CONTROLS
+           ============================================ */
+        .ai-controls {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .ai-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ai-toggle label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: var(--toggle-bg);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            border: none;
+            outline: none;
+        }
+
+        .switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+
+        .switch.active {
+            background: var(--btn-primary-bg);
+        }
+
+        .switch.active::after {
+            transform: translateX(24px);
+        }
+
+        .difficulty-select {
+            display: none;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .difficulty-select.open {
+            display: flex;
+        }
+
+        .difficulty-btn {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-cell);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.selected {
+            border-color: var(--btn-primary-bg);
+            background: var(--btn-primary-bg);
+            color: white;
+        }
+
+        .difficulty-btn:hover {
+            border-color: var(--btn-primary-bg);
+        }
+
+        /* ============================================
+           SCORE BOARD
+           ============================================ */
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .score-item {
+            text-align: center;
+            background: var(--bg-secondary);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px var(--shadow-color);
+            min-width: 100px;
+        }
+
+        .score-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .score-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .score-item.x-score .score-value {
+            color: var(--x-color);
+        }
+
+        .score-item.o-score .score-value {
+            color: var(--o-color);
+        }
+
+        /* ============================================
+           STATUS DISPLAY
+           ============================================ */
+        .status {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-align: center;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        .status .player-x {
+            color: var(--x-color);
+        }
+
+        .status .player-o {
+            color: var(--o-color);
+        }
+
+        .status .current-turn {
+            animation: pulse 1s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ============================================
+           GAME BOARD
+           ============================================ */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 350px;
+            aspect-ratio: 1;
+            margin-bottom: 25px;
+        }
+
+        .cell {
+            background: var(--bg-cell);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover:not(.taken):not(.game-over) {
+            background: var(--bg-cell-hover);
+            transform: scale(1.02);
+        }
+
+        .cell.taken {
+            cursor: default;
+        }
+
+        .cell .x-mark {
+            color: var(--x-color);
+            animation: popIn 0.3s ease;
+        }
+
+        .cell .o-mark {
+            color: var(--o-color);
+            animation: popIn 0.3s ease;
+        }
+
+        .cell.win-cell {
+            background: var(--win-bg);
+            border-color: var(--win-highlight);
+            animation: winPulse 1s ease infinite;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            70% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes winPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(72, 187, 120, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(72, 187, 120, 0);
+            }
+        }
+
+        /* ============================================
+           BUTTONS
+           ============================================ */
+        .buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--btn-primary-bg);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--btn-primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(66, 153, 225, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--btn-secondary-bg);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: var(--btn-secondary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(113, 128, 150, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* ============================================
+           SOUND TOGGLE
+           ============================================ */
+        .sound-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 6px var(--shadow-color);
+            transition: all 0.3s ease;
+        }
+
+        .sound-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN
+           ============================================ */
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .board {
+                max-width: 280px;
+                gap: 6px;
+            }
+
+            .cell {
+                font-size: 2.5rem;
+                border-radius: 8px;
+            }
+
+            .scoreboard {
+                gap: 15px;
+            }
+
+            .score-item {
+                padding: 12px 18px;
+                min-width: 80px;
+            }
+
+            .score-value {
+                font-size: 1.5rem;
+            }
+
+            .status {
+                font-size: 1.1rem;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .board {
+                max-width: 400px;
+            }
+
+            .cell {
+                font-size: 3.5rem;
+            }
+        }
+
+        /* ============================================
+           MODAL FOR GAME END
+           ============================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            animation: modalPop 0.3s ease;
+            max-width: 90%;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes modalPop {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .modal-subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+
+        .modal .btn {
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header with Theme Toggle -->
+    <div class="header">
+        <h1>Tic Tac Toe</h1>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme"></button>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel">
+        <button class="settings-toggle" id="settingsToggle" aria-label="Toggle settings">
+            ⚙️ Settings
+            <span id="settingsArrow">▼</span>
+        </button>
+        <div class="settings-content" id="settingsContent">
+            <div class="setting-group">
+                <label for="playerXName">Player X Name</label>
+                <input type="text" id="playerXName" value="Player X" maxlength="15">
+            </div>
+            <div class="setting-group">
+                <label for="playerOName">Player O Name</label>
+                <input type="text" id="playerOName" value="Player O" maxlength="15">
+            </div>
+            <div class="setting-group">
+                <label>Choose Your Symbol</label>
+                <div class="symbol-select">
+                    <button class="symbol-btn selected" data-symbol="X" id="symbolX">X</button>
+                    <button class="symbol-btn" data-symbol="O" id="symbolO">O</button>
+                </div>
+            </div>
+            <div class="ai-controls">
+                <div class="ai-toggle">
+                    <label>Play vs AI</label>
+                    <button class="switch" id="aiToggle" aria-label="Toggle AI opponent"></button>
+                </div>
+                <div class="difficulty-select" id="difficultySelect">
+                    <button class="difficulty-btn" data-difficulty="easy">Easy</button>
+                    <button class="difficulty-btn selected" data-difficulty="medium">Medium</button>
+                    <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+        <div class="score-item x-score">
+            <div class="score-label" id="scoreLabelX">Player X</div>
+            <div class="score-value" id="scoreX">0</div>
+        </div>
+        <div class="score-item">
+            <div class="score-label">Draws</div>
+            <div class="score-value" id="scoreDraw">0</div>
+        </div>
+        <div class="score-item o-score">
+            <div class="score-label" id="scoreLabelO">Player O</div>
+            <div class="score-value" id="scoreO">0</div>
+        </div>
+    </div>
+
+    <!-- Status Display -->
+    <div class="status" id="status">
+        <span class="player-x current-turn" id="statusText">Player X's turn</span>
+    </div>
+
+    <!-- Game Board -->
+    <div class="board" id="board">
+        <div class="cell" data-index="0" role="button" aria-label="Cell 1"></div>
+        <div class="cell" data-index="1" role="button" aria-label="Cell 2"></div>
+        <div class="cell" data-index="2" role="button" aria-label="Cell 3"></div>
+        <div class="cell" data-index="3" role="button" aria-label="Cell 4"></div>
+        <div class="cell" data-index="4" role="button" aria-label="Cell 5"></div>
+        <div class="cell" data-index="5" role="button" aria-label="Cell 6"></div>
+        <div class="cell" data-index="6" role="button" aria-label="Cell 7"></div>
+        <div class="cell" data-index="7" role="button" aria-label="Cell 8"></div>
+        <div class="cell" data-index="8" role="button" aria-label="Cell 9"></div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="buttons">
+        <button class="btn btn-primary" id="resetBtn">
+            🔄 New Game
+        </button>
+        <button class="btn btn-secondary" id="resetScoresBtn">
+            🗑️ Reset Scores
+        </button>
+    </div>
+
+    <!-- Sound Toggle -->
+    <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">🔊</button>
+
+    <!-- Game End Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-icon" id="modalIcon">🎉</div>
+            <div class="modal-title" id="modalTitle">Player X Wins!</div>
+            <div class="modal-subtitle" id="modalSubtitle">Congratulations!</div>
+            <button class="btn btn-primary" id="modalResetBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // GAME STATE MANAGEMENT
+        // ============================================
+        
+        /**
+         * Main game state object
+         * Stores all game-related data and configuration
+         */
+        const gameState = {
+            board: ['', '', '', '', '', '', '', '', ''],
+            currentPlayer: 'X',
+            gameActive: true,
+            scores: {
+                X: 0,
+                O: 0,
+                draws: 0
+            },
+            playerNames: {
+                X: 'Player X',
+                O: 'Player O'
+            },
+            humanPlayer: 'X',
+            aiEnabled: false,
+            aiDifficulty: 'medium',
+            theme: 'light',
+            soundEnabled: true
+        };
+
+        // Win conditions (indices for 3 in a row)
+        const WIN_CONDITIONS = [
+            [0, 1, 2], // Top row
+            [3, 4, 5], // Middle row
+            [6, 7, 8], // Bottom row
+            [0, 3, 6], // Left column
+            [1, 4, 7], // Middle column
+            [2, 5, 8], // Right column
+            [0, 4, 8], // Diagonal top-left to bottom-right
+            [2, 4, 6]  // Diagonal top-right to bottom-left
+        ];
+
+        // ============================================
+        // AUDIO SYSTEM
+        // ============================================
+        
+        /**
+         * Audio context for generating sounds
+         * Uses Web Audio API for sound effects
+         */
+        let audioContext = null;
+
+        /**
+         * Initialize audio context (must be triggered by user interaction)
+         */
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        /**
+         * Play a place sound (short beep)
+         */
+        function playPlaceSound() {
+            if (!gameState.soundEnabled || !audioContext) return;
+            
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 600;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {
+                // Silently fail if audio not supported
+            }
+        }
+
+        /**
+         * Play a win sound (celebratory melody)
+         */
+        function playWinSound() {
+            if (!gameState.soundEnabled || !audioContext) return;
+            
+            try {
+                const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+                const duration = 0.15;
+                
+                notes.forEach((freq, index) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'sine';
+                    
+                    const startTime = audioContext.currentTime + index * duration;
+                    gainNode.gain.setValueAtTime(0.3, startTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration * 2);
+                    
+                    oscillator.start(startTime);
+                    oscillator.stop(startTime + duration * 2);
+                });
+            } catch (e) {
+                // Silently fail if audio not supported
+            }
+        }
+
+        /**
+         * Play a draw sound (low tone)
+         */
+        function playDrawSound() {
+            if (!gameState.soundEnabled || !audioContext) return;
+            
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 300;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Silently fail if audio not supported
+            }
+        }
+
+        // ============================================
+        // LOCAL STORAGE PERSISTENCE
+        // ============================================
+        
+        /**
+         * Save game state to localStorage
+         */
+        function saveGameState() {
+            try {
+                const dataToSave = {
+                    scores: gameState.scores,
+                    playerNames: gameState.playerNames,
+                    humanPlayer: gameState.humanPlayer,
+                    aiEnabled: gameState.aiEnabled,
+                    aiDifficulty: gameState.aiDifficulty,
+                    theme: gameState.theme,
+                    soundEnabled: gameState.soundEnabled
+                };
+                localStorage.setItem('ticTacToeState', JSON.stringify(dataToSave));
+            } catch (e) {
+                console.warn('Could not save to localStorage:', e);
+            }
+        }
+
+        /**
+         * Load game state from localStorage
+         */
+        function loadGameState() {
+            try {
+                const savedData = localStorage.getItem('ticTacToeState');
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    
+                    // Merge saved data with defaults
+                    if (parsed.scores) gameState.scores = { ...gameState.scores, ...parsed.scores };
+                    if (parsed.playerNames) gameState.playerNames = { ...gameState.playerNames, ...parsed.playerNames };
+                    if (parsed.humanPlayer) gameState.humanPlayer = parsed.humanPlayer;
+                    if (typeof parsed.aiEnabled === 'boolean') gameState.aiEnabled = parsed.aiEnabled;
+                    if (parsed.aiDifficulty) gameState.aiDifficulty = parsed.aiDifficulty;
+                    if (parsed.theme) gameState.theme = parsed.theme;
+                    if (typeof parsed.soundEnabled === 'boolean') gameState.soundEnabled = parsed.soundEnabled;
+                }
+            } catch (e) {
+                console.warn('Could not load from localStorage:', e);
+            }
+        }
+
+        // ============================================
+        // DOM ELEMENTS
+        // ============================================
+        
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('statusText');
+        const scoreXEl = document.getElementById('scoreX');
+        const scoreOEl = document.getElementById('scoreO');
+        const scoreDrawEl = document.getElementById('scoreDraw');
+        const scoreLabelX = document.getElementById('scoreLabelX');
+        const scoreLabelO = document.getElementById('scoreLabelO');
+        const resetBtn = document.getElementById('resetBtn');
+        const resetScoresBtn = document.getElementById('resetScoresBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const settingsToggle = document.getElementById('settingsToggle');
+        const settingsContent = document.getElementById('settingsContent');
+        const settingsArrow = document.getElementById('settingsArrow');
+        const playerXNameInput = document.getElementById('playerXName');
+        const playerONameInput = document.getElementById('playerOName');
+        const symbolXBtn = document.getElementById('symbolX');
+        const symbolOBtn = document.getElementById('symbolO');
+        const aiToggle = document.getElementById('aiToggle');
+        const difficultySelect = document.getElementById('difficultySelect');
+        const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+        const soundToggle = document.getElementById('soundToggle');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalSubtitle = document.getElementById('modalSubtitle');
+        const modalResetBtn = document.getElementById('modalResetBtn');
+
+        // ============================================
+        // UI UPDATE FUNCTIONS
+        // ============================================
+        
+        /**
+         * Update the scoreboard display
+         */
+        function updateScoreboard() {
+            scoreXEl.textContent = gameState.scores.X;
+            scoreOEl.textContent = gameState.scores.O;
+            scoreDrawEl.textContent = gameState.scores.draws;
+            scoreLabelX.textContent = gameState.playerNames.X;
+            scoreLabelO.textContent = gameState.playerNames.O;
+        }
+
+        /**
+         * Update the status message
+         */
+        function updateStatus(message, highlightPlayer = null) {
+            if (highlightPlayer === 'X') {
+                statusText.innerHTML = `<span class="player-x current-turn">${message}</span>`;
+            } else if (highlightPlayer === 'O') {
+                statusText.innerHTML = `<span class="player-o current-turn">${message}</span>`;
+            } else {
+                statusText.innerHTML = message;
+            }
+        }
+
+        /**
+         * Render the current board state to the DOM
+         */
+        function renderBoard() {
+            cells.forEach((cell, index) => {
+                const value = gameState.board[index];
+                cell.innerHTML = '';
+                cell.classList.remove('taken', 'win-cell', 'game-over');
+                
+                if (value) {
+                    cell.classList.add('taken');
+                    const span = document.createElement('span');
+                    span.className = value === 'X' ? 'x-mark' : 'o-mark';
+                    span.textContent = value;
+                    cell.appendChild(span);
+                }
+            });
+        }
+
+        /**
+         * Highlight winning cells
+         */
+        function highlightWinningCells(winCondition) {
+            winCondition.forEach(index => {
+                cells[index].classList.add('win-cell');
+            });
+        }
+
+        /**
+         * Mark all cells as game over (prevent further clicks)
+         */
+        function markGameOver() {
+            cells.forEach(cell => cell.classList.add('game-over'));
+        }
+
+        /**
+         * Show the game end modal
+         */
+        function showModal(icon, title, subtitle) {
+            modalIcon.textContent = icon;
+            modalTitle.textContent = title;
+            modalSubtitle.textContent = subtitle;
+            modalOverlay.classList.add('show');
+        }
+
+        /**
+         * Hide the game end modal
+         */
+        function hideModal() {
+            modalOverlay.classList.remove('show');
+        }
+
+        /**
+         * Apply theme to document
+         */
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            gameState.theme = theme;
+            saveGameState();
+        }
+
+        /**
+         * Toggle sound and update button
+         */
+        function updateSoundButton() {
+            soundToggle.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ============================================
+        // GAME LOGIC
+        // ============================================
+        
+        /**
+         * Check if there's a winner
+         * Returns the winning player and condition, or null
+         */
+        function checkWinner() {
+            for (const condition of WIN_CONDITIONS) {
+                const [a, b, c] = condition;
+                if (
+                    gameState.board[a] &&
+                    gameState.board[a] === gameState.board[b] &&
+                    gameState.board[a] === gameState.board[c]
+                ) {
+                    return {
+                        winner: gameState.board[a],
+                        condition: condition
+                    };
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Check if the board is full (draw)
+         */
+        function checkDraw() {
+            return gameState.board.every(cell => cell !== '');
+        }
+
+        /**
+         * Handle a player's move
+         */
+        function makeMove(index) {
+            // Validate move
+            if (!gameState.gameActive) return;
+            if (gameState.board[index] !== '') return;
+            
+            // If AI is enabled and it's AI's turn, ignore human clicks
+            if (gameState.aiEnabled && gameState.currentPlayer !== gameState.humanPlayer) {
+                return;
+            }
+            
+            // Initialize audio on first interaction
+            initAudio();
+            
+            // Make the move
+            gameState.board[index] = gameState.currentPlayer;
+            playPlaceSound();
+            
+            // Render and check game state
+            renderBoard();
+            
+            const winResult = checkWinner();
+            if (winResult) {
+                endGame(winResult.winner, winResult.condition);
+                return;
+            }
+            
+            if (checkDraw()) {
+                endGame(null);
+                return;
+            }
+            
+            // Switch turns
+            switchPlayer();
+            
+            // If AI is enabled, make AI move
+            if (gameState.aiEnabled && gameState.currentPlayer !== gameState.humanPlayer) {
+                setTimeout(makeAIMove, 500);
+            }
+        }
+
+        /**
+         * Switch to the next player
+         */
+        function switchPlayer() {
+            gameState.currentPlayer = gameState.currentPlayer === 'X' ? 'O' : 'X';
+            
+            const playerName = gameState.playerNames[gameState.currentPlayer];
+            updateStatus(`${playerName}'s turn`, gameState.currentPlayer);
+        }
+
+        /**
+         * End the game
+         */
+        function endGame(winner, winCondition = null) {
+            gameState.gameActive = false;
+            markGameOver();
+            
+            if (winner) {
+                // Update score
+                gameState.scores[winner]++;
+                updateScoreboard();
+                saveGameState();
+                
+                // Highlight winning cells
+                highlightWinningCells(winCondition);
+                
+                // Play win sound
+                setTimeout(() => playWinSound(), 300);
+                
+                // Show modal
+                const winnerName = gameState.playerNames[winner];
+                setTimeout(() => {
+                    showModal('🎉', `${winnerName} Wins!`, 'Congratulations on the victory!');
+                }, 800);
+                
+                // Update status
+                updateStatus(`${winnerName} wins!`, winner);
+            } else {
+                // Draw
+                gameState.scores.draws++;
+                updateScoreboard();
+                saveGameState();
+                
+                // Play draw sound
+                setTimeout(() => playDrawSound(), 300);
+                
+                // Show modal
+                setTimeout(() => {
+                    showModal('🤝', "It's a Draw!", 'Well played by both sides!');
+                }, 800);
+                
+                updateStatus("It's a draw!");
+            }
+        }
+
+        /**
+         * Reset the game board (keep scores)
+         */
+        function resetGame() {
+            gameState.board = ['', '', '', '', '', '', '', '', ''];
+            gameState.currentPlayer = 'X';
+            gameState.gameActive = true;
+            
+            renderBoard();
+            
+            const playerName = gameState.playerNames.X;
+            updateStatus(`${playerName}'s turn`, 'X');
+            
+            hideModal();
+        }
+
+        /**
+         * Reset all scores to zero
+         */
+        function resetScores() {
+            gameState.scores = { X: 0, O: 0, draws: 0 };
+            updateScoreboard();
+            saveGameState();
+        }
+
+        // ============================================
+        // AI OPPONENT LOGIC
+        // ============================================
+        
+        /**
+         * Get available moves (empty cells)
+         */
+        function getAvailableMoves(board) {
+            const moves = [];
+            board.forEach((cell, index) => {
+                if (cell === '') moves.push(index);
+            });
+            return moves;
+        }
+
+        /**
+         * AI Easy: Random valid moves
+         */
+        function aiEasy(board) {
+            const available = getAvailableMoves(board);
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        /**
+         * AI Medium: Some strategy mixed with randomness
+         */
+        function aiMedium(board, aiPlayer) {
+            const humanPlayer = aiPlayer === 'X' ? 'O' : 'X';
+            const available = getAvailableMoves(board);
+            
+            // 60% chance to make a strategic move
+            if (Math.random() < 0.6) {
+                // Check if AI can win
+                for (const move of available) {
+                    const testBoard = [...board];
+                    testBoard[move] = aiPlayer;
+                    if (checkWinnerOnBoard(testBoard)) {
+                        return move;
+                    }
+                }
+                
+                // Check if human is about to win and block
+                for (const move of available) {
+                    const testBoard = [...board];
+                    testBoard[move] = humanPlayer;
+                    if (checkWinnerOnBoard(testBoard)) {
+                        return move;
+                    }
+                }
+                
+                // Take center if available
+                if (available.includes(4)) return 4;
+                
+                // Take corners
+                const corners = [0, 2, 6, 8].filter(c => available.includes(c));
+                if (corners.length > 0) {
+                    return corners[Math.floor(Math.random() * corners.length)];
+                }
+            }
+            
+            // Random move
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        /**
+         * AI Hard: Minimax algorithm (unbeatable)
+         */
+        function aiHard(board, aiPlayer) {
+            const humanPlayer = aiPlayer === 'X' ? 'O' : 'X';
+            
+            let bestScore = -Infinity;
+            let bestMove = null;
+            
+            for (const move of getAvailableMoves(board)) {
+                board[move] = aiPlayer;
+                const score = minimax(board, 0, false, aiPlayer, humanPlayer);
+                board[move] = '';
+                
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = move;
+                }
+            }
+            
+            return bestMove;
+        }
+
+        /**
+         * Minimax algorithm for optimal play
+         */
+        function minimax(board, depth, isMaximizing, aiPlayer, humanPlayer) {
+            // Check terminal states
+            const winner = checkWinnerOnBoard(board);
+            if (winner === aiPlayer) return 10 - depth;
+            if (winner === humanPlayer) return depth - 10;
+            if (getAvailableMoves(board).length === 0) return 0;
+            
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (const move of getAvailableMoves(board)) {
+                    board[move] = aiPlayer;
+                    const score = minimax(board, depth + 1, false, aiPlayer, humanPlayer);
+                    board[move] = '';
+                    bestScore = Math.max(score, bestScore);
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (const move of getAvailableMoves(board)) {
+                    board[move] = humanPlayer;
+                    const score = minimax(board, depth + 1, true, aiPlayer, humanPlayer);
+                    board[move] = '';
+                    bestScore = Math.min(score, bestScore);
+                }
+                return bestScore;
+            }
+        }
+
+        /**
+         * Check winner on a given board state (helper for AI)
+         */
+        function checkWinnerOnBoard(board) {
+            for (const condition of WIN_CONDITIONS) {
+                const [a, b, c] = condition;
+                if (
+                    board[a] &&
+                    board[a] === board[b] &&
+                    board[a] === board[c]
+                ) {
+                    return board[a];
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Make AI move based on difficulty
+         */
+        function makeAIMove() {
+            if (!gameState.gameActive) return;
+            
+            const aiPlayer = gameState.currentPlayer;
+            let move;
+            
+            switch (gameState.aiDifficulty) {
+                case 'easy':
+                    move = aiEasy(gameState.board);
+                    break;
+                case 'medium':
+                    move = aiMedium(gameState.board, aiPlayer);
+                    break;
+                case 'hard':
+                    move = aiHard(gameState.board, aiPlayer);
+                    break;
+                default:
+                    move = aiMedium(gameState.board, aiPlayer);
+            }
+            
+            if (move !== undefined && move !== null) {
+                makeMove(move);
+            }
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        
+        // Cell click handlers
+        cells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                const index = parseInt(cell.getAttribute('data-index'));
+                makeMove(index);
+            });
+        });
+
+        // Reset game button
+        resetBtn.addEventListener('click', () => {
+            initAudio();
+            resetGame();
+        });
+
+        // Reset scores button
+        resetScoresBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to reset all scores?')) {
+                resetScores();
+            }
+        });
+
+        // Modal reset button
+        modalResetBtn.addEventListener('click', () => {
+            resetGame();
+        });
+
+        // Click outside modal to close
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                resetGame();
+            }
+        });
+
+        // Theme toggle
+        themeToggle.addEventListener('click', () => {
+            const newTheme = gameState.theme === 'light' ? 'dark' : 'light';
+            applyTheme(newTheme);
+        });
+
+        // Settings toggle
+        settingsToggle.addEventListener('click', () => {
+            const isOpen = settingsContent.classList.toggle('open');
+            settingsArrow.textContent = isOpen ? '▲' : '▼';
+        });
+
+        // Player name inputs
+        playerXNameInput.addEventListener('input', (e) => {
+            gameState.playerNames.X = e.target.value || 'Player X';
+            updateScoreboard();
+            if (gameState.currentPlayer === 'X' && gameState.gameActive) {
+                updateStatus(`${gameState.playerNames.X}'s turn`, 'X');
+            }
+            saveGameState();
+        });
+
+        playerONameInput.addEventListener('input', (e) => {
+            gameState.playerNames.O = e.target.value || 'Player O';
+            updateScoreboard();
+            if (gameState.currentPlayer === 'O' && gameState.gameActive) {
+                updateStatus(`${gameState.playerNames.O}'s turn`, 'O');
+            }
+            saveGameState();
+        });
+
+        // Symbol selection
+        symbolXBtn.addEventListener('click', () => {
+            if (gameState.aiEnabled) return; // Can't change when AI is on
+            
+            gameState.humanPlayer = 'X';
+            symbolXBtn.classList.add('selected');
+            symbolOBtn.classList.remove('selected');
+            saveGameState();
+        });
+
+        symbolOBtn.addEventListener('click', () => {
+            if (gameState.aiEnabled) return; // Can't change when AI is on
+            
+            gameState.humanPlayer = 'O';
+            symbolOBtn.classList.add('selected');
+            symbolXBtn.classList.remove('selected');
+            saveGameState();
+        });
+
+        // AI toggle
+        aiToggle.addEventListener('click', () => {
+            gameState.aiEnabled = !gameState.aiEnabled;
+            aiToggle.classList.toggle('active', gameState.aiEnabled);
+            difficultySelect.classList.toggle('open', gameState.aiEnabled);
+            
+            // Disable symbol selection when AI is on
+            symbolXBtn.disabled = gameState.aiEnabled;
+            symbolOBtn.disabled = gameState.aiEnabled;
+            symbolXBtn.style.opacity = gameState.aiEnabled ? '0.5' : '1';
+            symbolOBtn.style.opacity = gameState.aiEnabled ? '0.5' : '1';
+            
+            // Reset game when toggling AI
+            resetGame();
+            
+            // If AI is enabled and AI plays as X, make AI move first
+            if (gameState.aiEnabled) {
+                const aiPlayer = gameState.humanPlayer === 'X' ? 'O' : 'X';
+                if (aiPlayer === 'X') {
+                    setTimeout(() => makeAIMove(), 500);
+                }
+            }
+            
+            saveGameState();
+        });
+
+        // Difficulty selection
+        difficultyBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficultyBtns.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                gameState.aiDifficulty = btn.getAttribute('data-difficulty');
+                saveGameState();
+            });
+        });
+
+        // Sound toggle
+        soundToggle.addEventListener('click', () => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            updateSoundButton();
+            saveGameState();
+            
+            if (gameState.soundEnabled) {
+                initAudio();
+                playPlaceSound();
+            }
+        });
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        
+        /**
+         * Initialize the game on page load
+         */
+        function init() {
+            // Load saved state
+            loadGameState();
+            
+            // Apply theme
+            applyTheme(gameState.theme);
+            
+            // Update sound button
+            updateSoundButton();
+            
+            // Update scoreboard
+            updateScoreboard();
+            
+            // Set player names in inputs
+            playerXNameInput.value = gameState.playerNames.X;
+            playerONameInput.value = gameState.playerNames.O;
+            
+            // Set AI state
+            aiToggle.classList.toggle('active', gameState.aiEnabled);
+            difficultySelect.classList.toggle('open', gameState.aiEnabled);
+            
+            // Set symbol selection
+            if (gameState.humanPlayer === 'O') {
+                symbolOBtn.classList.add('selected');
+                symbolXBtn.classList.remove('selected');
+            }
+            
+            // Set difficulty
+            difficultyBtns.forEach(btn => {
+                if (btn.getAttribute('data-difficulty') === gameState.aiDifficulty) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+            
+            // Disable symbol buttons if AI is on
+            if (gameState.aiEnabled) {
+                symbolXBtn.disabled = true;
+                symbolOBtn.disabled = true;
+                symbolXBtn.style.opacity = '0.5';
+                symbolOBtn.style.opacity = '0.5';
+            }
+            
+            // Initial render
+            renderBoard();
+            
+            // Set initial status
+            const playerName = gameState.playerNames.X;
+            updateStatus(`${playerName}'s turn`, 'X');
+        }
+
+        // Start the game
+        init();
+    </script>
+</body>
+</html>
